@@ -149,7 +149,7 @@ footer{color:#fff;padding-bottom:36px;font-size:15px}
 <div id="in" hidden><span>你在房間 <b id="rc"></b></span><button id="inv">複製邀請連結</button><button id="leave">離開房間</button></div>
 <span id="ms" role="status"></span><span id="net" role="status"></span></div><div id="mode"><button id="m1" aria-pressed="true">一個人玩</button><button id="m2" aria-pressed="false">雙人對戰</button><span id="mn" role="status"></span><div id="calls"></div></div><div id="list"></div>
 <section id="lb" aria-labelledby="lbh"><h2 id="lbh">排行榜</h2><div id="tabs"></div><ol id="lbl" class="lbl"></ol><p id="lbn"></p></section>
-<footer>沒有滑鼠也能玩：鍵盤用 ← → 鍵，觸控螢幕按畫面左半邊、右半邊。上榜的成績會用你的暱稱顯示，能打開這個遊戲的人都看得到。</footer></div>
+<footer>沒有滑鼠也能玩：鍵盤用 A、D 鍵或 ← → 鍵，觸控螢幕按畫面左半邊、右半邊。上榜的成績會用你的暱稱顯示，能打開這個遊戲的人都看得到。</footer></div>
 </main>
 <section id="play" hidden>
 <div class="bar"><button id="exit">回大廳</button><button id="mute">聲音：開</button><span id="sc"></span><span id="bs"></span></div>
@@ -569,7 +569,7 @@ function open(q){
   cur=q;G=make(q);mode='ready';held.L=held.R=false;lock=performance.now()+250;
   $('hub').hidden=true;$('play').hidden=false;document.body.style.overflow='hidden';
   $('tl').textContent=LN+'　'+q.L;$('tr').textContent=RN+'　'+q.R;$('bs').textContent='最高 '+sh(q,best[q.id]||0)+' '+q.unit;
-  panel(`<h2>${q.name}</h2><p>${q.about}</p><div class="keys"><div><span class="l">${LN}</span>${q.L}</div><div><span class="r">${RN}</span>${q.R}</div></div><p>銅 ${sh(q,q.md[0])}　銀 ${sh(q,q.md[1])}　金 ${sh(q,q.md[2])} ${q.unit}</p><div id="rk"></div>${acts('開始','回大廳')}`);rkDraw();
+  panel(`<h2>${q.name}</h2><p>${q.about}</p><div class="keys"><div><span class="l">${LN}</span>${q.L}</div><div><span class="r">${RN}</span>${q.R}</div></div>${tc?'':'<p>鍵盤也能玩：A 是左鍵，D 是右鍵</p>'}<p>銅 ${sh(q,q.md[0])}　銀 ${sh(q,q.md[1])}　金 ${sh(q,q.md[2])} ${q.unit}</p><div id="rk"></div>${acts('開始','回大廳')}`);rkDraw();
   fit();hud();
 }
 function begin(){G=make(cur);mode='run';chaseStart();closePanel();held.L=held.R=false;document.activeElement?.blur();S.good()}
@@ -604,9 +604,10 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest?.('input,#ms,a'
 const touch=new Map();
 P.addEventListener('touchstart',e=>{/* 面板開著時交給按鈕和捲動 */if(mode!=='run'||e.target.closest('button'))return;e.preventDefault();for(const t of e.changedTouches){const k=t.clientX<innerWidth/2?'L':'R';touch.set(t.identifier,k);down(k)}},{passive:false});
 for(const n of['touchend','touchcancel'])P.addEventListener(n,e=>{for(const t of e.changedTouches){const k=touch.get(t.identifier);if(k){up(k);touch.delete(t.identifier)}}});
-const KEY={ArrowLeft:'L',ArrowRight:'R'};
-addEventListener('keydown',e=>{if(mode==='hub')return;if(e.key==='Escape')return mode==='run'&&D.ph!=='run'?pause():hub();const k=KEY[e.key];if(k){e.preventDefault();if(!e.repeat)down(k)}});
-addEventListener('keyup',e=>{if(KEY[e.key])up(KEY[e.key])});
+/* A、D 看按鍵位置（code），開著中文輸入法或大寫鎖定也能用；Ctrl+A、Ctrl+D 留給瀏覽器 */
+const KEY={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R'},kOf=e=>KEY[e.key]||KEY[e.code];
+addEventListener('keydown',e=>{if(mode==='hub')return;if(e.key==='Escape')return mode==='run'&&D.ph!=='run'?pause():hub();if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input'))return;const k=kOf(e);if(k){e.preventDefault();if(!e.repeat)down(k)}});
+addEventListener('keyup',e=>{const k=kOf(e);if(k)up(k)});
 addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>document.hidden&&pause());
 addEventListener('resize',()=>{if(mode==='hub')heroFit();else fit()});
 $('exit').onclick=hub;
