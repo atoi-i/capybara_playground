@@ -310,7 +310,7 @@ const tag=(c,s,x,y,z=26,w=190,col='#c9ecff')=>{c.font=`900 ${z}px "Chiron GoRoun
 const wo=g=>g.op&&g.wt&&!g.op.dead?g.op:g;
 const gc=document.createElement('canvas');gc.width=W;gc.height=H;const gx=gc.getContext('2d');
 const ghost=(c,a,f)=>{if(a>=1)return f(c);gx.clearRect(0,0,W,H);f(gx);c.save();c.globalAlpha=a;c.drawImage(gc,0,0,W,H);c.restore()};
-const duo=(c,g,f)=>{if(!g.op)return f(g,c);const a=[[g.op,g.wt?1:g.op.dead?.3:.5],[g,g.wt?.3:1]];if(g.wt)a.reverse();for(const[s,k]of a)ghost(c,k,x=>f(s,x))};
+const duo=(c,g,f)=>{if(!g.op)return f(g,c);const a=[[g.op,g.wt?1:.5],[g,g.wt?.3:1]];if(g.wt)a.reverse();for(const[s,k]of a)ghost(c,k,x=>f(s,x))};
 const half=(c,x,w,f)=>{c.save();c.beginPath();c.rect(x,0,w,H);c.clip();f();c.restore()};
 
 /* ---------- 八款遊戲 ---------- */
@@ -334,7 +334,7 @@ const GAMES=[
   for(const[g,x]of all)capy(c,x,498-g.y,1.25,{sq:g.y>0?-.06:0,arm:g.y>0?.8:0,face:g.dead?'hit':'flat',tail:Math.sin(g.t*4)});
   if(front)rope();if(g.op){tag(c,'你',385,550,30,190,'#ffd23f');tag(c,g.op.nm,575,550,30)}
  }},
-{id:'milk',vr:1,po:p=>({x:p.x-170}),name:'偷喝牛奶',about:'奶奶看過來時別喝。每喝完一杯加時間，但她會越來越警覺。',L:'連點：一口一口偷喝',R:'被看時點一下：裝可愛 +0.1 杯',unit:'杯',show:v=>Math.floor(v/20)/10,/* 內部記 ml，顯示成杯（200 ml） */
+{id:'milk',po:p=>({x:p.x-170}),name:'偷喝牛奶',about:'奶奶看過來時別喝。每喝完一杯加時間，但她會越來越警覺。',L:'連點：一口一口偷喝',R:'被看時點一下：裝可愛 +0.1 杯',unit:'杯',show:v=>Math.floor(v/20)/10,/* 內部記 ml，顯示成杯（200 ml） */
  md:[800,1600,2400],
  MAX:20,/* 時間條上限（秒） */
  bonus:n=>Math.max(3,9-n*.5),/* 喝完第 n 杯加幾秒 */
@@ -431,7 +431,7 @@ const GAMES=[
   c.save();c.translate(X,482);c.rotate(g.a);shape(c,'#8a4b22',()=>c.ellipse(0,-166,78,13,0,0,TAU));shape(c,'#a65d2c',()=>{c.moveTo(-40,-168);c.quadraticCurveTo(-36,-218,0,-204);c.quadraticCurveTo(36,-218,40,-168);c.closePath()});c.restore();if(g.nm)tag(c,g.nm,X+Math.sin(g.a)*252,482-Math.cos(g.a)*252,28)});
   if(g.w)text(c,g.w<0?'← 要撞了':'要撞了 →',480,70,52,'#ffd23f');
  }},
-{id:'dance',name:'無表情舞王',about:'跟著兒歌按，每按對一下就彈出一個音。失誤五次就下台。',L:'橘色方塊',R:'藍色方塊',unit:'分',md:[150,350,700],
+{id:'dance',last:'最後一首歌',doing:'還在跳完這首歌',fin:g=>{const n=g.ns.find(n=>!n.d);return n&&!n.a?n.c:null},name:'無表情舞王',about:'跟著兒歌按，每按對一下就彈出一個音。失誤五次就下台。',L:'橘色方塊',R:'藍色方塊',unit:'分',md:[150,350,700],
  bl:t=>Math.max(.16,.56*Math.exp(-t/110)),/* 一拍幾秒：隨時間慢慢縮短 */
  /* 簡譜（傳統曲調）：0 是低音 5；- 多一拍；_ 是半拍。要加歌就多寫一行 */
  SONGS:[
@@ -444,11 +444,12 @@ const GAMES=[
  init(g){g.life=5;g.ns=[];g.bs=[];g.nt=.5;g.mv=0;g.bm=0;g.sd='L';g.hs=0;g.si=pick([0,2,3,4]);g.q=[{h:6}];this.more(g)},
  load(g){/* 太快時跳過有半拍的歌，避免按不到 */
   let s;do s=this.SONGS[g.si++%this.SONGS.length];while(this.bl(g.nt)<.36&&s[1].includes('_'));
-  for(const w of s[1].split(' '))g.q.push({s:s[0],h:w[1]==='_'?1:w.length*2,f:523.25*2**([-5,0,2,4,5,7,9][w[0]]/12)});
+  g.sc=(g.sc||0)+1;let a=1;
+  for(const w of s[1].split(' '))g.q.push({c:g.sc,a:a&&!(a=0),s:s[0],h:w[1]==='_'?1:w.length*2,f:523.25*2**([-5,0,2,4,5,7,9][w[0]]/12)});
   g.q.push({h:4})},
  more(g){/* 一次前進半拍 */
   while(g.nt<g.t+5){if(!g.q.length)this.load(g);const b=this.bl(g.nt),n=g.q[0];
-   if(!n.on){n.on=1;if(n.f)g.ns.push({t:g.nt,k:R()<.5?'L':'R',f:n.f,s:n.s,len:n.h*b/2})}
+   if(!n.on){n.on=1;if(n.f)g.ns.push({t:g.nt,k:R()<.5?'L':'R',f:n.f,s:n.s,c:n.c,a:n.a,len:n.h*b/2})}
    if(--n.h<=0)g.q.shift();if(g.hs++%2===0)g.bs.push(g.nt);g.nt+=b/2}},
  pose(g){g.t=2.0;g.mv=1;g.ns=[{t:2.2,k:'L'},{t:2.75,k:'R'},{t:3.3,k:'R'},{t:3.85,k:'L'}]},
  miss(g,s,f){g.life--;pop(g,s,300,400,'#ff8a7a');f?beep(f*.94,.3,'sawtooth',f*.8,.09):S.bad();if(g.life<=0)g.end('被請下舞台了')},
@@ -488,12 +489,12 @@ const GAMES=[
    flat(c,0,y-47,112,94,i?'#17304f':'#46122d');tag(c,nm,58,y,30,96,col);c.globalAlpha=1});
   hearts(c,g.life,5);c.save();c.translate(600,0);hearts(c,o.life,5);c.restore();const t=o.sn&&g.wt?o.sn:g.sn;if(t)tag(c,'♪ '+t,480,48,34,250,'#ffd23f');
  }},
-{id:'burger',vr:1,po:p=>({x:208+(p.x-480)*.68,y:510+(p.y-510)*.68}),name:'漢堡高塔',about:'疊越高，一份賣越貴。疊得正中央有小費，越高層給越多。但只要掉了，整份漢堡就沒了，掉三次打烊。',L:'放下食材',R:'出餐收錢（至少兩層）',unit:'元',md:[150,400,700],
+{id:'burger',last:'最後一個漢堡',doing:'還在做最後一個漢堡',fin:g=>g.wait>0&&g.wait<.15?null:g.bn,po:p=>({x:208+(p.x-480)*.68,y:510+(p.y-510)*.68}),name:'漢堡高塔',about:'疊越高，一份賣越貴。疊得正中央有小費，越高層給越多。但只要掉了，整份漢堡就沒了，掉三次打烊。',L:'放下食材',R:'出餐收錢（至少兩層）',unit:'元',md:[150,400,700],
  F:[['#7a3f22',34],['#6cc24a',34],['#ffc931',34],['#e5483a',34]],
  P:[0,0,5,15,35,65,105,160,240],/* 疊幾層賣多少錢 */
  val(g,n=g.st.length-1){return n<2?0:this.P[n]+g.tip},
  init(g){g.life=3;g.n=0;this.fresh(g)},
- fresh(g){g.st=[{x:480,w:230,k:-1}];g.ph=rnd(0,6);g.fy=null;g.k=0;g.wait=0;g.x=480;g.tip=0;g.down=0;g.top=0},
+ fresh(g){g.bn=(g.bn||0)+1;g.st=[{x:480,w:230,k:-1}];g.ph=rnd(0,6);g.fy=null;g.k=0;g.wait=0;g.x=480;g.tip=0;g.down=0;g.top=0},
  pose(g){g.st=[{x:480,w:230,k:-1},{x:474,w:220,k:0},{x:484,w:214,k:1},{x:478,w:206,k:2}];g.x=590;g.k=3},
  press(g,b){
   if(g.wait>0||g.fy!=null)return;
@@ -544,7 +545,7 @@ const GAMES=[
   for(let i=8;i>1;i--){const y=164+(8-i)*42,on=lv(g)===i,op=lv(o)===i;if(on)rr(c,425,y-18,110,36,8,'#ffd23f',4);text(c,i+'層',451,y,21,on?INK:'#fff',0);text(c,this.P[i]+'元',504,y,21,on?INK:'#ffe28a',0);
    for(const[f,d,q]of[[on,-1,'#ffd23f'],[op,1,'#4fb0ff']])if(f){const x=480+d*64;shape(c,q,()=>{c.moveTo(x,y);c.lineTo(x+d*20,y-13);c.lineTo(x+d*20,y+13);c.closePath()},4)}}
  }},
-{id:'climb',po:p=>({x:p.x-240}),name:'水豚爬樹',about:'看上一層：仙人掌在哪邊，就按另一邊。時間條一直縮短，每 20 格的檢查點會回滿，但越來越快。',L:'爬到左上',R:'爬到右上',unit:'格',md:[40,90,150],
+{id:'climb',sprint:10,last:'最後衝刺',doing:'正在最後衝刺',/* 對戰比高度：有人掉下來後，另一個人還有幾秒 */po:p=>({x:p.x-240}),name:'水豚爬樹',about:'看上一層：仙人掌在哪邊，就按另一邊。時間條一直縮短，每 20 格的檢查點會回滿，但越來越快。',L:'爬到左上',R:'爬到右上',unit:'格',md:[40,90,150],
  CP:20,/* 檢查點間隔 */
  secs:n=>Math.max(2.4,10*Math.pow(.9,n)),/* 第 n 段的時間：10 秒起，每段少一成 */
  init(g){g.sg=[0,0,0];g.sd='L';g.e=1;g.eb=1;g.h=0;g.off=0;while(g.sg.length<9)this.add(g)},
@@ -557,12 +558,20 @@ const GAMES=[
   g.score++;beep(260+g.score%8*30,.05,'square',undefined,.05);
   if(g.score%this.CP===0){g.e=1;pop(g,'時間回滿！',480,190);S.good()}
  },
- step(g,dt){g.off=Math.max(0,g.off-dt*14);if(g.score)g.e-=dt/this.secs(Math.floor(g.score/this.CP));g.eb+=(g.e-g.eb)*Math.min(1,dt*18);
+ step(g,dt){g.off=Math.max(0,g.off-dt*14);if(g.score||g.vs)g.e-=dt/this.secs(Math.floor(g.score/this.CP));g.eb+=(g.e-g.eb)*Math.min(1,dt*18);
   if(g.e<.3&&(g.al=(g.al||0)-dt)<=0){g.al=.25;beep(880,.05,'square',880,.04)}if(g.e<=0)g.end('時間到，滑下去了')},
  draw(g,c){
   sky(c,'#233a7d','#e86a6a');ov(c,150,140,52,52,'#fff0b8',0);for(let i=0;i<14;i++)ov(c,(i*173+40)%960,(i*97+20)%300,3,3,'#fff',0);
   for(let i=0;i<7;i++){const h=110+(i*67)%120;flat(c,i*145,H-h,125,h,'#3a2a5e');for(let j=0;j<3;j++)flat(c,i*145+20+j*34,H-h+22,16,20,(i+j)%3?'#ffcf5a':'#594581')}
-  if(g.op){for(const[p,x,nm,col]of[[g,0,'你','#ffd23f'],[g.op,480,g.op.nm,'#c9ecff']])half(c,x,480,()=>{c.translate(x-240,0);this.tree(p,c);tag(c,nm,480,574,30,200,col)});ln(c,[[480,0],[480,H]],8);return}
+  if(g.op){
+   /* 自己掉下來後，自己的樹縮到右下角，對手的樹放大 */
+   const z=g.wt?g.z||0:0,q=z*z*(3-2*z),o=g.op,sp=g.sp;
+   half(c,480*(1-q),W,()=>{c.translate(240*(1-q),0);this.tree(o,c);tag(c,o.nm,480,574,30,200)});
+   const k=1-.6*q,mx=744*q,my=338*q;c.save();c.translate(mx,my);c.scale(k,k);half(c,0,480,()=>{if(q){sky(c,'#233a7d','#e86a6a')}c.translate(-240,0);this.tree(g,c);tag(c,'你',480,574,30+20*q,200,'#ffd23f')});
+   if(q)c.strokeStyle=INK,c.lineWidth=12,c.strokeRect(0,0,480,H);c.restore();
+   if(!q)ln(c,[[480,0],[480,H]],8);
+   if(sp&&g.wt){text(c,'衝刺 '+sp.left+' 秒',160,250,46,'#ffd23f');text(c,sp.need>0?'差 '+sp.need+' 格超過你':'超過你了！',160,305,30)}
+   return}
   this.tree(g,c);
  },
  tree(g,c){
@@ -571,7 +580,7 @@ const GAMES=[
   const d=g.sd==='L'?-1:1;
   capy(c,480+d*98,g.dead&&g.sg[0]===g.sd?446:502,.68,{rot:-d*.12,arm:d<0?.2:1,arm2:d<0?1:.2,leg:g.lg||0,flip:1,look:-d,face:g.dead?'hit':'flat'});
   rr(c,280,24,400,34,17,'#0006');const e=g.eb<1?g.eb:g.e;if(e>.03)rr(c,283,27,394*Math.max(.05,e),28,14,e<.3?'#ff4d3d':'#ffd23f',0);
-  text(c,'檢查點還有 '+(this.CP-g.score%this.CP)+' 格',480,86,28);
+  if(g.sp&&!g.wt)text(c,'衝刺 '+g.sp.left+' 秒！差 '+Math.max(0,g.sp.need)+' 格',480,90,38,'#ffd23f');else text(c,'檢查點還有 '+(this.CP-g.score%this.CP)+' 格',480,86,28);
  }},
 {id:'jet',name:'罐頭噴射豚',about:'穿過仙人掌的空隙，順便吃柚子。',L:'按住：噴射上升',R:'按住：快速下降',unit:'m',md:[200,450,800],
  init:g=>Object.assign(g,{y:300,v:0,ob:[],f:[],n:.8,d:0,ex:0}),
@@ -602,7 +611,7 @@ const GAMES=[
 /* ---------- 引擎 ---------- */
 let G=null,cur=null,mode='hub',held={L:false,R:false},lock=0,last=0;
 const cv=$('cv'),cx=cv.getContext('2d');
-const make=q=>{const g={t:0,score:0,pops:[],shake:0};g.end=(why,win)=>{if(g.dead||g.done)return;win?g.done=1:g.dead=1;g.why=why;if(!win)g.shake=.35;g.stop=.75;win?S.good():S.bad()};q.init(g);return g};
+const make=q=>{const g={t:0,score:0,pops:[],shake:0};g.end=(why,win)=>{if(g.dead||g.done)return;win?g.done=1:g.dead=1;g.why=why;if(!win)g.shake=.35;g.stop=1;/* 先看一秒 XX 臉再跳視窗 */win?S.good():S.bad()};q.init(g);return g};
 const sh=(q,v)=>q.show?q.show(v):v;
 const rank=(q,v)=>q.md.filter(m=>v>=m).length;
 const medals=n=>`<span class="md" role="img" aria-label="${n} 面獎牌">${[0,1,2].map(i=>`<i class="${i<n?'on'+i:''}"></i>`).join('')}</span>`;
@@ -629,7 +638,10 @@ function open(q){
 }
 function begin(){G=make(cur);mode='run';chaseStart();closePanel();held.L=held.R=false;document.activeElement?.blur();S.good()}
 function finish(){
-  const v=G.score,old=best[cur.id]||0,nw=v>old;/* 對戰規則和單人不同的遊戲不記榜 */if(D.ph==='run'&&cur.vr)return dOver();submit(cur.id,v);if(nw){best[cur.id]=v;save('mochi-best',best)}if(D.ph==='run')return dOver();
+  const v=G.score,old=best[cur.id]||0,nw=v>old;/* 對戰一律不記排行榜，也不算個人最高紀錄 */
+  if(D.ph==='run')return dOver();
+  if(G.vs){mode='duel';D.html='';lock=performance.now()+450;return panel(`<h2>${esc(G.why)}</h2><div id="big">${sh(cur,v)} ${cur.unit}</div>${acts('找新對手','回大廳')}`)}
+  submit(cur.id,v);if(nw){best[cur.id]=v;save('mochi-best',best)}
   mode='result';lock=performance.now()+450;const n=rank(cur,v),nx=cur.md[n];$('bs').textContent='最高 '+sh(cur,Math.max(v,old))+' '+cur.unit;
   panel(`<h2>${G.why}</h2><div id="big">${sh(cur,v)} ${cur.unit}</div><p>${medals(n)}</p><p>${nw?'新紀錄！':'最高紀錄 '+sh(cur,old)+' '+cur.unit+'。'}${nx?`再 ${cur.show?Math.ceil((nx-v)/20)/10:nx-v} ${cur.unit}就有${'銅銀金'[n]}牌。`:'金牌到手。'}</p><div id="rk"></div>${acts('再玩一次','回大廳')}`);rkDraw();
 }
@@ -638,18 +650,18 @@ function hub(){dLeave();mode='hub';G=null;held.L=held.R=false;$('play').hidden=t
 function down(k){if(mode==='run'){if(!held[k]){held[k]=true;if(!G.dead&&!G.done)cur.press?.(G,k);vNudge()}}else if(mode!=='hub')act(k)}
 const up=k=>{held[k]=false;vNudge()};
 function tick(dt){
-  if(G.dead||G.done){G.stop-=dt;if(G.stop<=0)return finish()}
+  if(G.dead||G.done){G.stop-=dt;/* 對戰照真實時間停一秒半，順便等兩邊交換失敗的時間 */if(D.ph==='run'?performance.now()>=D.hold:G.stop<=0)return finish()}
   else{G.t+=dt;cur.step(G,dt);chase();dTick()}
   G.shake-=dt;G.pops.forEach(p=>p.t+=dt);G.pops=G.pops.filter(p=>p.t<.8);
 }
 function frame(now){
   const raw=Math.max(0,(now-last)/1000||0),dt=Math.min(.05,raw);last=now;
-  const vs=D.ph==='run'||D.ph==='over';if(vs)G.op=D.ov?vNow(dt):null;
+  const vs=D.ph==='run'||D.ph==='over';if(vs){G.op=D.ov?vNow(dt):null;G.sp=dSprint()}
   /* 對戰用固定步長照真實時間跑，兩邊的關卡才會一模一樣 */
   if(mode==='run'&&D.ph==='run'){D.acc=Math.min(.5,D.acc+raw);while(D.acc>=1/120&&mode==='run'){D.acc-=1/120;tick(1/120)}G.wt=D.ph==='over';paint();hud()}
   else if(mode==='run'){for(let r=dt;r>0&&mode==='run';r-=1/120)tick(Math.min(r,1/120));paint();hud()}
   else if(mode==='hub'&&(!calm||poke.t>0))hero(dt);
-  else if(mode==='duel'){if(D.ph==='over'){G.wt=true;paint()}waitDraw(now)}
+  else if(mode==='duel'){if(D.ph==='over'){G.wt=true;G.z=calm?1:Math.min(1,(G.z||0)+dt*2);paint()}waitDraw(now)}
   if(dLive())dView(now);
   requestAnimationFrame(frame);
 }
@@ -750,7 +762,7 @@ const dLive=()=>['count','run','over','res'].includes(D.ph);
 function dPub(){
   let d=null;
   if(D.ph==='wait')d={st:'w',g:D.g,k:D.k,to:D.to||null,id:D.to?D.id:null};
-  else if(D.ph){const r=D.ph==='run',o=D.ph==='over'||D.ph==='res';d={st:'m',g:D.g,id:D.id,with:D.opp,seed:D.seed,rd:D.rd,s:r?G.score:o?D.fs:0,e:r?+!!(G.dead||G.done):+o,nx:D.nx?D.rd:0}}
+  else if(D.ph){const r=D.ph==='run',o=D.ph==='over'||D.ph==='res';d={st:'m',g:D.g,id:D.id,with:D.opp,seed:D.seed,rd:D.rd,s:r?G.score:o?D.fs:0,e:r?+!!(G.dead||G.done):+o,f:r||o?D.et:null,nx:D.nx?D.rd:0}}
   const j=JSON.stringify(d);if(j!==D.last&&D.room){D.last=j;D.room.presence({d}).catch(()=>{D.last=''})}
 }
 function dFind(q){
@@ -758,15 +770,43 @@ function dFind(q){
   if(cur!==q||$('play').hidden)open(q);mode='duel';lock=performance.now()+350;dPanel();dSync();
 }
 function dLeave(){if(!D.ph)return;D.ph=null;D.nx=false;D.to=null;R=Math.random;if(D.room)dPub();dStrip()}
-function dCount(){if(D.rd===1)D.ov=D.bad=false;V.buf=[];V.t=V.sm=V.d=null;V.h=0;V.sy=false;D.ph='count';D.nx=false;D.os=D.oe=0;D.at=performance.now()+3300;D.miss=0;mode='duel';cur=GAMES.find(q=>q.id===D.g);dStrip();dPanel()}
+function dCount(){if(D.rd===1)D.ov=D.bad=false;V.buf=[];V.t=V.sm=V.d=null;V.h=0;V.sy=false;D.ph='count';D.nx=false;D.os=D.oe=0;D.soft=D.beh=false;D.pt=-9;D.et=D.of=D.fin=null;D.at=performance.now()+3300;D.miss=0;mode='duel';cur=GAMES.find(q=>q.id===D.g);dStrip();dPanel()}
 function dBegin(){
-  D.ph='run';D.fs=0;R=seeded((D.seed+D.rd*7919)|0);begin();G.vs=1;V.init=vDec(VW[D.g],vEnc(VW[D.g],G));D.acc=clamp((performance.now()-D.at)/1000,0,.5);LB.ch=[];LB.had=0;$('bs').textContent='第 '+D.rd+' 局';
+  D.ph='run';D.fs=0;R=seeded((D.seed+D.rd*7919)|0);begin();G.vs=1;const end=G.end;G.end=(w,x)=>{if(G.dead||G.done)return;end(w,x);D.hold=performance.now()+1500;D.et=D.soft?null:Math.round(G.t*1000)/1000;dPub();V.sent=0};V.init=vDec(VW[D.g],vEnc(VW[D.g],G));D.acc=clamp((performance.now()-D.at)/1000,0,.5);LB.ch=[];LB.had=0;$('bs').textContent='第 '+D.rd+' 局';
   if(document.hidden)G.end('離開了畫面，這局先結束');
 }
 function dTick(){
   if(D.ph!=='run'||G.dead||G.done)return;
-  if(D.oe&&G.score>D.os)G.end('你超過'+D.name+'了！',true);
-  else if(G.t>=LIMIT)G.end('時間到！',true);
+  if(D.os>G.score)D.beh=true;else if(D.beh&&G.score>D.os){D.beh=false;if(!(G.t-D.pt<3)){D.pt=G.t;pop(G,'超過對手了！',480,130,'#8ff0c8');S.good()}}
+  const cut=w=>{D.soft=true;G.end(w,true)};
+  if(D.oe){
+    if(D.of==null)return cut('時間到！');
+    if(cur.sprint){
+      if(G.score>D.os)return cut('你爬得比'+D.name+'高！');
+      if(D.fin==null){D.fin=1;pop(G,cur.last+'！',480,230);S.good()}
+      if(G.t>=D.of+cur.sprint)cut('衝刺時間到！');return;
+    }
+    /* 多玩到對手失敗後 0.15 秒，算不算「幾乎同時」才不會受網路快慢影響 */
+    if(!cur.fin){if(G.t>=D.of+.15)cut(D.name+'先失敗了');return}
+    /* 跳舞、漢堡：對手失敗後，把手上這首歌（這個漢堡）做完才結束 */
+    const u=cur.fin(G);
+    if(D.fin==null&&u!=null){D.fin=u;D.fat=G.t;pop(G,cur.last+'！',480,230);S.good()}
+    if(u==null||u!==D.fin)return cut(cur.last+'完成！');
+    if(cur.id==='burger'&&G.t>=Math.max(LIMIT,D.fat+20))cut('時間到！');
+  }else if(G.t>=LIMIT)cut('時間到！')
+}
+/* 同時結束的遊戲：先失敗的人輸；幾乎同時失敗、或都撐到時間到，就比分數。跳舞、漢堡、爬樹一律比分數 */
+/* 最後衝刺還剩幾秒、還差幾格：還在爬的人和觀戰的人都看得到 */
+function dSprint(){
+  if(!cur.sprint)return null;
+  if(D.ph==='run'&&D.fin!=null)return{left:Math.max(0,Math.ceil(D.of+cur.sprint-G.t)),need:D.os+1-G.score};
+  if(D.ph==='over'&&G.op&&!G.op.dead&&D.et!=null)return{left:clamp(Math.ceil(D.et+cur.sprint-G.op.t),0,cur.sprint),need:D.fs+1-G.op.score};
+  return null;
+}
+function dJudge(){
+  const a=D.et,b=D.of,s=Math.sign(D.fs-D.os);D.first=0;
+  if(cur.fin||cur.sprint||a==null&&b==null||a!=null&&b!=null&&Math.abs(a-b)<.15)return s;
+  return D.first=a==null?1:b==null?-1:Math.sign(a-b);
 }
 function dOver(){D.fs=G.score;D.ph='over';mode='duel';lock=performance.now()+900;dPub();dPanel();dSync()}
 function dSync(){
@@ -789,12 +829,12 @@ function dSync(){
     if(b.st==='m'&&b.id===D.id)dCount();else if(now-D.since>5000){D.skip[D.opp]=now+30000;D.ph='wait';D.to=null}
   }else if(dLive()){
     const P=ps.find(p=>p.peer===D.opp),o=dOf(P),here=o.st==='m'&&o.id===D.id;
-    if(here){D.miss=0;D.name=pName(P);if(o.rd===D.rd&&D.ph!=='res'){D.os=num(o.s);D.oe=o.e===1}D.want=o.nx===D.rd||o.rd===D.rd+1}
+    if(here){D.miss=0;D.name=pName(P);if(o.rd===D.rd&&D.ph!=='res'){D.os=num(o.s);D.oe=o.e===1;D.of=typeof o.f==='number'?o.f:null}D.want=o.nx===D.rd||o.rd===D.rd+1}
     else{D.miss||=now;
       /* 剛配對時對方可能還沒收到，所以有對方在場也留一點緩衝 */
       if(now-D.miss>(P?1500:D.room.connected()?4000:10000))return dGone()}
     if(D.ph==='count'&&now>=D.at)dBegin();
-    if(D.ph==='over'&&D.oe){D.ph='res';D.r=Math.sign(D.fs-D.os);if(D.r>0)D.win++;if(D.r<0)D.lose++;lock=now+900;D.r>=0?S.good():S.bad()}
+    if(D.ph==='over'&&D.oe){D.ph='res';D.r=dJudge();if(D.r>0)D.win++;if(D.r<0)D.lose++;lock=now+900;D.r>=0?S.good():S.bad()}
     if(D.ph==='res'&&D.nx&&D.want){D.rd++;dCount()}
   }
   dPub();dPanel();dStrip();dHub();
@@ -807,9 +847,9 @@ function dGone(){
 function dPanel(){
   if(mode!=='duel'||!D.ph)return;const q=cur,n=esc(D.name||''),v=x=>esc(sh(q,x)+' '+q.unit);let h;
   if(D.ph==='wait'||D.ph==='pair')h=`<h2>${D.ph==='pair'?'有人應戰，連線中':'等對手中'}</h2><canvas id="wt" role="img" aria-label="水豚邊跑邊等對手"></canvas><p><strong>${q.name}　已等 <span id="ws">0 秒</span></strong><br>${others().length?'大廳裡的人會看到你在找對手。':'現在只有你在線上。建立房間後，把邀請連結傳給朋友。'}</p><div class="keys"><div><span class="l">${LN}</span>${q.L}</div><div><span class="r">${RN}</span>${q.R}</div></div>${acts('先自己玩','回大廳')}`;
-  else if(D.ph==='count')h=`<canvas id="ct" width="640" height="260" aria-hidden="true"></canvas><h2>對上${n}</h2><div id="big">${Math.max(1,Math.ceil((D.at-performance.now()-300)/1000))}</div><p>${LIMIT} 秒內分數高的贏。對手先失敗時，你超過他的分數就直接獲勝。</p>`;
-  else if(D.ph==='over')h=`<h2>${esc(G.why)}：${v(D.fs)}</h2><p><strong>${n}還在玩，目前 ${v(D.os)}。</strong>${D.os>D.fs?'已經超過你了。':'他超過你就算他贏。'}</p>${acts('','回大廳')}`;
-  else h=`<h2>${D.r>0?'你贏了！':D.r<0?n+'贏了':'平手'}</h2><div class="duo"><div class="${D.r>=0?'w':''}">你<b>${v(D.fs)}</b></div><div class="${D.r<=0?'w':''}">${n}<b>${v(D.os)}</b></div></div><p>你 ${D.win} 勝 ${D.lose} 敗</p><p><strong>${D.nx?'等'+n+'按再比一場…':D.want?n+'想再比一場！':''}</strong></p>${D.nx?acts('','回大廳'):acts('再比一場','回大廳')}`;
+  else if(D.ph==='count')h=`<canvas id="ct" width="640" height="260" aria-hidden="true"></canvas><h2>對上${n}</h2><div id="big">${Math.max(1,Math.ceil((D.at-performance.now()-300)/1000))}</div><p>${q.fin?`${LIMIT} 秒內分數高的贏。有人先失敗的話，另一個人${q.id==='dance'?'跳完那首歌':'做完手上的漢堡'}才結束。`:q.sprint?`比誰爬得高！有人掉下來後，另一個人還有 ${q.sprint} 秒可以衝刺。`:`先失敗的人就輸了！都撐滿 ${LIMIT} 秒就比分數。`}</p>`;
+  else if(D.ph==='over')h=`<h2>${esc(G.why)}：${v(D.fs)}</h2><p>${q.fin||q.sprint?`<strong>${n}${q.doing}，目前 ${v(D.os)}。</strong>${D.os>D.fs?'已經超過你了。':'他超過你就算他贏。'}`:'正在等'+n+'的結果…'}</p>${acts('','回大廳')}`;
+  else h=`<h2>${D.r>0?'你贏了！':D.r<0?n+'贏了':'平手'}</h2><div class="duo"><div class="${D.r>=0?'w':''}">你<b>${v(D.fs)}</b></div><div class="${D.r<=0?'w':''}">${n}<b>${v(D.os)}</b></div></div><p>${D.first?(D.first>0?n:'你')+'先失敗了。':''}你 ${D.win} 勝 ${D.lose} 敗</p><p><strong>${D.nx?'等'+n+'按再比一場…':D.want?n+'想再比一場！':''}</strong></p>${D.nx?acts('','回大廳'):acts('再比一場','回大廳')}`;
   if(h!==D.html||$('ov').hidden){D.html=h;panel(h)}
 }
 /* 等對手的載入動畫：水豚原地跑，上面一排柚子輪流跳 */
@@ -834,8 +874,8 @@ function dAct(k){
 function dStrip(){
   const on=dLive()&&D.ph!=='res',e=$('vs');if(e.hidden===on){e.hidden=!on;fit()}if(!on)return;
   const m=D.ph==='run'?G.score:D.ph==='over'?D.fs:0,o=D.os,set=(i,s)=>{if($(i).textContent!==s)$(i).textContent=s};
-  set('vm','你 '+sh(cur,m)+(D.ph==='over'?'（結束）':''));set('vo',(D.ov?'對手':D.name)+' '+sh(cur,o)+(D.oe?'（結束）':''));
-  $('vi').style.width=(m+o?clamp(m/(m+o)*100,6,94):50)+'%';set('vt',D.ph==='run'?Math.max(0,Math.ceil(LIMIT-G.t))+' 秒':'');
+  set('vm','你 '+sh(cur,m)+(D.ph==='over'?'（結束）':''));set('vo',(D.ov?'對手':D.name)+' '+sh(cur,o)+(D.oe&&!D.ov?'（結束）':''));
+  $('vi').style.width=(m+o?clamp(m/(m+o)*100,6,94):50)+'%';set('vt',D.ph==='run'?D.fin!=null?cur.last:Math.max(0,Math.ceil(LIMIT-G.t))+' 秒':'');
 }
 /* ---------- 同畫面對戰 ----------
    每秒約 12 次把畫面需要的數值傳給對手，存進 G.op，由各遊戲的 draw 一起畫，中間的影格自己補。
