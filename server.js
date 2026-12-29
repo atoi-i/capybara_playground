@@ -155,6 +155,10 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'presence' && m.p && typeof m.p === 'object' && !Array.isArray(m.p)) {
       me.presence = m.p;
       all({ t: 'peer', p: pub(me) }, me.room);
+    } else if (m.t === 'view' && typeof m.to === 'string' && m.v && typeof m.v === 'object') {
+      // 對戰畫面只轉給對手一個人；對方網路塞住時直接丟掉，不要越積越多
+      const q = peers.get(m.to);
+      if (q && q !== me && q.room === me.room && q.ws.bufferedAmount < 32768) tell(q.ws, { t: 'view', from: me.peer, v: m.v });
     } else if (m.t === 'name') {
       me.name = cleanName(m.name);
       for (const p of peers.values()) if (p.by === me.by) p.name = me.name;
