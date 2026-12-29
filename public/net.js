@@ -70,13 +70,28 @@ window.claude = { use: async k => { await hi; return api[k] || null; } };
 /* ---------- 暱稱與房間 ---------- */
 const say = s => { $('ms').textContent = s; };
 const status = () => { $('net').textContent = on ? '' : '連不上伺服器，正在重試…'; };
-$('nick').value = name;
-$('nick').onchange = e => {
-  const v = [...e.target.value.trim()].slice(0, 12).join('');
-  if (v) { name = v; put('capy-name', v); send({ t: 'name', name: v }); say('暱稱改好了。'); }
-  e.target.value = name;
+/* 第一次來先問名字；之後在大廳按「改名字」 */
+const nd = $('nd');
+let first = !get('capy-named') && /^水豚\d{3}$/.test(name);
+const showName = () => { $('wn').textContent = name; };
+const setName = v => { if (v !== name) { name = v; put('capy-name', v); send({ t: 'name', name: v }); } showName(); };
+function askName() {
+  $('np').textContent = (first && inRoom ? '朋友邀請你到房間 ' + inRoom + '。' : '') + '對手和排行榜會看到這個名字。';
+  $('nick').value = first ? '' : name; $('ne').textContent = '';
+  $('ny').textContent = first ? '開始玩' : '改好了'; $('nx').textContent = first ? '跳過，先叫我' + name : '取消';
+  nd.showModal(); $('nick').focus(); $('nick').select();
+}
+$('nf').onsubmit = e => {
+  e.preventDefault();
+  const v = [...$('nick').value.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim()].slice(0, 12).join('');
+  if (!v) { $('ne').textContent = '還沒打名字喔。'; return $('nick').focus(); }
+  setName(v); nd.close();
 };
-$('nick').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+$('nick').oninput = () => { $('ne').textContent = ''; };
+$('nx').onclick = () => nd.close();
+nd.onclose = () => { first = false; put('capy-named', '1'); };
+$('ren').onclick = askName;
+showName(); if (first) askName();
 $('out').hidden = !!inRoom; $('in').hidden = !inRoom; $('rc').textContent = inRoom;
 const label = () => { $('go').textContent = $('code').value.trim() ? '進入房間' : '建立房間'; };
 $('code').oninput = label; label();
