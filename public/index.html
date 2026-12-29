@@ -17,6 +17,14 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
 [hidden]{display:none!important}
 .wrap{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+#promo{background:var(--deep);color:#fff;font-size:15px;font-weight:700}
+#promo .wrap{display:flex;align-items:center;justify-content:flex-end;padding-top:4px}
+#promo span{margin-right:7.25px}
+#promo a{display:grid;place-items:center;width:38px;height:44px;color:#fff;border-radius:12px}
+#promo a:last-child{margin-right:-8px}
+#promo a:hover{color:#ffd23f}
+#promo a:focus-visible{outline:4px solid #ffd23f;outline-offset:-4px}
+#promo svg{width:22px;height:22px;fill:currentColor}
 header{background:var(--deep);color:#fff;overflow:hidden}
 header .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:end;min-height:clamp(230px,34vw,400px)}
 header .txt{align-self:center;padding-block:24px}
@@ -105,6 +113,9 @@ footer{color:#fff;padding-bottom:36px;font-size:15px}
 </head>
 <body>
 <main id="hub">
+<nav id="promo" aria-label="追蹤阿推"><div class="wrap"><span>追蹤阿推 bigbro_tun</span>
+<a href="https://www.twitch.tv/bigbro_tun" target="_blank" rel="noopener" aria-label="Twitch 實況台" title="Twitch 實況台"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg></a>
+<a href="https://x.com/bigbro_tun" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a></div></nav>
 <header><div class="wrap">
 <div class="txt"><h1>水豚遊戲間</h1><p>八款小遊戲，一隻眼神呆滯的水豚，兩個按鍵。先試試看：左鍵戳牠，右鍵摸牠。用手機就按牠的左半邊、右半邊。</p><div id="total"></div><button id="golb">看排行榜</button></div>
 <canvas id="hero" role="img" aria-label="眼神呆滯的大眼水豚坐在桌上"></canvas>
@@ -565,7 +576,7 @@ const P=$('play'),btn=e=>e.button===2||(e.button===0&&e.ctrlKey)?'R':e.button===
 P.addEventListener('mousedown',e=>{if(byTouch())return;const k=btn(e);if(!k||(e.target.closest('button')&&k==='L'))return;e.preventDefault();down(k)});
 addEventListener('mouseup',e=>{if(e.button===2)up('R');if(e.button===0){up('L');if(e.ctrlKey)up('R')}});
 /* 右鍵回大廳時，選單事件會落在大廳上，所以整頁都要擋 */
-document.addEventListener('contextmenu',e=>{if(!e.target.closest?.('input,#ms'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(!e.target.closest?.('input,#ms,a'))e.preventDefault()});
 const touch=new Map();
 P.addEventListener('touchstart',e=>{/* 面板開著時交給按鈕和捲動 */if(mode!=='run'||e.target.closest('button'))return;e.preventDefault();for(const t of e.changedTouches){const k=t.clientX<innerWidth/2?'L':'R';touch.set(t.identifier,k);down(k)}},{passive:false});
 for(const n of['touchend','touchcancel'])P.addEventListener(n,e=>{for(const t of e.changedTouches){const k=touch.get(t.identifier);if(k){up(k);touch.delete(t.identifier)}}});
