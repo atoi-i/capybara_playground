@@ -8,10 +8,11 @@ const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const FILE = path.join(DATA, 'scores.json');
 const DB_URL = process.env.DATABASE_URL; // 有設定就把排行榜存到 Postgres，沒有就存檔案
 
-/* ---------- 網頁：只送這兩個檔案 ---------- */
+/* ---------- 網頁：只送這幾個檔案 ---------- */
 const PUB = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/net.js': ['net.js', 'text/javascript; charset=utf-8'],
+  '/preview.png': ['preview.png', 'image/png'], // 連結預覽圖
 };
 const server = http.createServer((req, res) => {
   const f = PUB[req.url.split('?')[0]];
