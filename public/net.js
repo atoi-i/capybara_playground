@@ -13,7 +13,7 @@ const inRoom = room.length >= 4 ? room : '';
 
 let ws, on = false, wait = 500, uid = null, peer = null, lan = [], mine = {}, n = 0;
 let rows = {}, names = {}, list = [];
-const rowFns = [], docFns = [], peerFns = [], acks = new Map();
+const rowFns = [], docFns = [], peerFns = [], viewFns = [], acks = new Map();
 let ready; const hi = new Promise(r => ready = r);
 const meta = { fromCache: false };
 const wrap = p => ({ ...p, kind: 'viewer', isMe: p.by === uid, sameTab: p.peer === peer, guest: false });
@@ -35,6 +35,7 @@ function connect() {
       const p = wrap(m.p), i = list.findIndex(x => x.peer === p.peer);
       list = i < 0 ? [...list, p] : list.map((x, k) => k === i ? p : x); drawPeers();
     } else if (m.t === 'left') { list = list.filter(p => p.peer !== m.peer); drawPeers(); }
+    else if (m.t === 'view') viewFns.forEach(f => f(m.from, m.v));
     else if (m.t === 'name') { names[m.id] = m.name; window.claude.onName?.(m.id, m.name); }
     else if (m.t === 'row') { rows = { ...rows, [m.id]: m.row }; names[m.id] = m.name; drawRows(); if (m.id === uid) drawDoc(); }
     else if (m.t === 'ack') { acks.get(m.n)?.(); acks.delete(m.n); }
@@ -62,6 +63,7 @@ const api = {
   room: {
     peers: () => list, connected: () => on,
     onPeers(f) { peerFns.push(f); f({ peers: list }); },
+    view: (to, v) => { if (on && ws.bufferedAmount < 16384) send({ t: 'view', to, v }); }, onView(f) { viewFns.push(f); },
     presence: async p => { mine = { ...mine, ...p }; send({ t: 'presence', p: mine }); },
   },
 };
